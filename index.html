@@ -58,6 +58,18 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--cy);outline-offs
 footer{text-align:center;color:var(--mu);font-size:12px;padding:20px}
 .ok{background:#22d3ee14;border:1px solid #22d3ee55;border-radius:14px;padding:14px;margin-top:14px}
 .hid{display:none}
+#paid{position:fixed;inset:0;z-index:90;background:#05060ff2;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px}
+#paid.off{display:none}
+#paidc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.pbox{position:relative;max-width:420px;width:100%;text-align:center;margin:auto}
+.ck{width:130px;height:130px;filter:drop-shadow(0 0 18px #22d3ee)}
+.ck circle{fill:none;stroke-width:4;stroke-dasharray:330;stroke-dashoffset:330;animation:dr 1s .1s forwards}
+.ck .c1{stroke:#22d3ee}.ck .c2{stroke:#8b5cf6;animation-delay:.35s}
+.ck .tk{fill:none;stroke:#fbbf24;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:90;stroke-dashoffset:90;animation:dr .6s 1s forwards}
+@keyframes dr{to{stroke-dashoffset:0}}
+.pbox h2{font-size:28px;animation:in .6s 1.3s both}
+.pbox .s,.pbox .card{animation:in .6s 1.6s both}
+#prv{text-align:left;margin:16px 0}
 .tg{display:flex;flex-wrap:wrap;gap:8px}.tg .btn{flex:1 0 auto;min-width:30%}
 .cb.on,.vb.on{background:linear-gradient(90deg,#22d3ee33,#8b5cf633);border-color:var(--pu);color:#fff}
 </style></head><body>
@@ -147,7 +159,8 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:20px}
 <section class="v" id="resenas">
  <h2>Reseñas</h2><p class="s" id="avg"></p>
  <div id="rv"></div>
- <div class="card"><b>Deja tu reseña</b>
+ <p class="s" style="font-size:13px;margin-top:12px">Las reseñas las publican nuestros clientes al completar su envío.</p>
+ <div class="card hid"><b>Deja tu reseña</b>
   <div class="stars" id="stars"></div>
   <input id="rn" placeholder="Tu nombre"><label>Comentario</label><textarea id="rc" rows="3"></textarea>
   <button class="btn" id="radd">Publicar</button>
@@ -168,7 +181,7 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:20px}
    <input id="ap" type="hidden">
    <button class="btn" id="asv">Guardar</button>
   </div>
-  <h2 style="margin-top:20px">Giros solicitados</h2><div id="ol"></div>
+  <h2 style="margin-top:20px">Giros solicitados</h2><p class="s" style="font-size:13px">Al marcar un giro como pagado, el cliente verá la confirmación animada y podrá dejar su reseña.</p><button class="btn g sm" id="tpaid" style="margin-bottom:12px">Probar animación</button><div id="ol"></div>
   <h2 style="margin-top:20px">Reseñas</h2><div id="ar2"></div>
   <button class="btn g" id="out">Cerrar sesión</button>
   <p class="s" style="font-size:12px;margin-top:10px">Tasas, comisiones, WhatsApp y países se comparten con todos los visitantes. Los giros llegan aquí en tiempo real. Las reseñas se guardan solo en cada dispositivo.</p>
@@ -176,6 +189,12 @@ footer{text-align:center;color:var(--mu);font-size:12px;padding:20px}
 </section>
 </main>
 <footer>Nexagiro · Dinero sin fronteras · <a href="#admin" style="color:inherit">Administración</a></footer>
+<div id="paid" class="off"><canvas id="paidc"></canvas><div class="pbox">
+<svg class="ck" viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="c1"/><circle cx="60" cy="60" r="42" class="c2"/><path d="M38 62l16 16 30-34" class="tk"/></svg>
+<h2>¡Tu dinero fue enviado con éxito!</h2><p class="s" id="pm"></p>
+<div class="card" id="prv"><b>¿Cómo fue tu experiencia?</b><div class="stars" id="pst"></div><input id="pn" placeholder="Tu nombre"><label>Comentario</label><textarea id="pcm" rows="3"></textarea><button class="btn" id="psend">Publicar reseña</button></div>
+<p id="pth" class="hid" style="font-weight:700;font-size:18px">¡Gracias por tu reseña! 💙</p>
+<button class="btn g" id="pcl">Cerrar</button></div></div>
 
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -256,7 +275,7 @@ $("#vsend").onclick=()=>{const n=$("#vn").value.trim(),c=$("#vc").value.trim(),p
  const cp=$("#vcp");if(cp)cp.onclick=()=>{try{navigator.clipboard.writeText(m);cp.textContent="Copiado ✓"}catch(e){cp.textContent="No se pudo copiar"}}};
 
 /* Reseñas */
-function rev(){const a=S.reviews;const avg=a.length?a.reduce((x,r)=>x+r.s,0)/a.length:0;
+function rev(){const a=RV||S.reviews;const avg=a.length?a.reduce((x,r)=>x+r.s,0)/a.length:0;
  $("#avg").innerHTML=a.length?`<span class="st">${"★".repeat(Math.round(avg))}</span> ${avg.toFixed(1).replace(".",",")} · ${a.length} reseñas`:"Aún no hay reseñas.";
  $("#rv").innerHTML=a.map(r=>`<div class="li" style="display:block"><span class="st">${"★".repeat(r.s)}${"☆".repeat(5-r.s)}</span> <b>${esc(r.n)}</b>${r.x?' <span class="chip a">Ejemplo</span>':""}<br><small>${esc(r.c)}</small></div>`).join("");
  $("#stars").innerHTML=[1,2,3,4,5].map(i=>`<button data-i="${i}" class="${i<=stars?"on":""}">★</button>`).join("");
@@ -271,9 +290,9 @@ $("#asv").onclick=()=>{const r=parseFloat($("#ar").value.replace(",",".")),u=par
 function adm(){$("#lock").classList.toggle("hid",auth);$("#pan").classList.toggle("hid",!auth);if(!auth)return;
  $("#ar").value=S.rate;$("#au").value=S.usd;$("#afr").value=S.feer;adm2();$("#af").value=S.fee;$("#aw").value=S.wa;
  $("#ol").innerHTML=(OL||S.orders).map((o,i)=>`<div class="li" style="display:block"><b>${o.id}</b> <span class="chip ${o.st=="Pagado"?"":"a"}">${o.st}</span><br><small>${esc(o.n)} · ${esc(o.b)} · ${f0(o.cop)} ${o.cur||"COP"} → ${f2(o.ves)} ${o.oc||"VES"}<br>${o.d}</small><br><button class="btn sm g" data-o="${i}" style="margin-top:8px">${o.st=="Pagado"?"Marcar pendiente":"Marcar pagado"}</button></div>`).join("")||'<p class="s">Sin giros todavía.</p>';
- $$("[data-o]").forEach(b=>b.onclick=()=>{const o=(OL||S.orders)[b.dataset.o];o.st=o.st=="Pagado"?"Pendiente":"Pagado";if(OL){FS.collection("orders").doc(o._id).update({st:o.st}).catch(()=>{})}else{save();adm()}});
- $("#ar2").innerHTML=S.reviews.map((r,i)=>`<div class="li"><div style="flex:1"><b>${esc(r.n)}</b> <span class="st">${"★".repeat(r.s)}</span><br><small>${esc(r.c)}</small></div><button class="btn sm g" data-r="${i}">Borrar</button></div>`).join("");
- $$("[data-r]").forEach(b=>b.onclick=()=>{S.reviews.splice(b.dataset.r,1);save();rev();adm()});}
+ $$("[data-o]").forEach(b=>b.onclick=()=>{const o=(OL||S.orders)[b.dataset.o];o.st=o.st=="Pagado"?"Pendiente":"Pagado";if(OL){FS.collection("orders").doc(o._id).update({st:o.st}).catch(()=>{});FS.doc("status/"+o._id).set({st:o.st,t:Date.now()}).catch(()=>{})}else{save();adm()}});
+ $("#ar2").innerHTML=(RV||S.reviews).map((r,i)=>`<div class="li"><div style="flex:1"><b>${esc(r.n)}</b> <span class="st">${"★".repeat(r.s)}</span><br><small>${esc(r.c)}</small></div><button class="btn sm g" data-r="${i}">Borrar</button></div>`).join("");
+ $$("[data-r]").forEach(b=>b.onclick=()=>{const r=(RV||S.reviews)[b.dataset.r];if(RV){FS.doc("reviews/"+r._id).delete().catch(()=>{})}else{S.reviews.splice(b.dataset.r,1);save();rev();adm()}});}
 
 /* Rutas */
 function route(){const h=(location.hash.slice(1)||"inicio");const id=$("#"+h)&&$("#"+h).classList.contains("v")?h:"inicio";
@@ -315,7 +334,22 @@ calc();banks();rev();route();
 /* Firebase: tasas compartidas, giros y login de administrador */
 const FIREBASE_CONFIG={apiKey:"AIzaSyAIanYIuTVtrjMT0w9G6wGAloGlFOcn2vE",authDomain:"nexagiro.firebaseapp.com",projectId:"nexagiro",storageBucket:"nexagiro.firebasestorage.app",messagingSenderId:"459566216444",appId:"1:459566216444:web:017232e06f5916a29a9379"};
 const ADMIN_EMAIL="reinaldodiaz525@gmail.com";
-let FS=null,FA=null,OL=null,OLu=null;
+let FS=null,FA=null,OL=null,OLu=null;var RV=null;
+const WT={};let pO=null,pS=5,pAn=0;
+function watch(o){if(!FS||!o.fid||o.pd||WT[o.fid])return;
+ WT[o.fid]=FS.doc("status/"+o.fid).onSnapshot(s=>{if(s.exists&&s.data().st=="Pagado"&&!o.pd&&!pO){showPaid(o)}},()=>{})}
+function pst(){$("#pst").innerHTML=[1,2,3,4,5].map(i=>`<button data-p="${i}" class="${i<=pS?"on":""}">★</button>`).join("");$$("#pst button").forEach(b=>b.onclick=()=>{pS=+b.dataset.p;pst()})}
+function showPaid(o){pO=o;pS=5;$("#pm").textContent=f2(o.ves)+" "+(o.oc||"VES")+" enviados a "+o.n+" · "+o.b;
+ $("#prv").classList.remove("hid");$("#pth").classList.add("hid");$("#pn").value="";$("#pcm").value="";pst();$("#paid").classList.remove("off");conf()}
+function conf(){const c=$("#paidc"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;cancelAnimationFrame(pAn);const cs=["#22d3ee","#8b5cf6","#fbbf24","#5eead4","#c084fc"];
+ const ps=Array.from({length:150},()=>({x:innerWidth/2,y:innerHeight*.3,vx:(Math.random()-.5)*15,vy:-Math.random()*13-3,r:3+Math.random()*4,c:cs[Math.random()*5|0]}));let n=0;
+ (function f(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.28;p.vx*=.99;x.globalAlpha=Math.max(0,1-n/180);x.fillStyle=p.c;x.fillRect(p.x,p.y,p.r*1.6,p.r)});n++;if(n<200)pAn=requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
+$("#pcl").onclick=()=>{if(pO&&pO.fid&&pO.fid!="test"){pO.pd=1;save()}pO=null;cancelAnimationFrame(pAn);$("#paid").classList.add("off")};
+$("#psend").onclick=()=>{const n=$("#pn").value.trim(),c=$("#pcm").value.trim();if(!n||!c){$("#pn").placeholder="Escribe tu nombre y un comentario";return}
+ const ok=()=>{$("#prv").classList.add("hid");$("#pth").classList.remove("hid")};
+ if(!pO||pO.fid=="test"||!FS){ok();return}
+ FS.doc("reviews/"+pO.fid).set({n:n.slice(0,59),s:pS,c:c.slice(0,399),ts:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{pO.pd=1;save();ok()}).catch(()=>{$("#psend").textContent="No se pudo publicar, intenta de nuevo"})};
+$("#tpaid").onclick=()=>showPaid({n:"Beneficiario de prueba",b:"Banesco",ves:26666.67,fid:"test"});
 const SH=["rate","usd","fee","feer","wa","R","U","en"];
 const sst=(t,ok)=>{const e=$("#sync");if(e){e.textContent=t;e.style.color=ok?"var(--cy)":"var(--am)"}};
 function push(){if(!FS||!auth){sst("Sin conexión: los cambios no se compartieron.",0);return}
@@ -323,7 +357,7 @@ function push(){if(!FS||!auth){sst("Sin conexión: los cambios no se compartiero
  FS.doc("config/main").set(d).then(()=>sst("Sincronizado con todos los visitantes ✓",1)).catch(e=>sst("No se pudo sincronizar ("+(e&&e.code||"error")+")",0))}
 function pull(d){let ch=false;SH.forEach(k=>{if(d[k]!=null){S[k]=d[k];ch=true}});
  if(ch){S.R=Object.assign({},D.R,S.R);S.U=Object.assign({},D.U,S.U);S.en=Object.assign({},D.en,S.en);save();calc();vcalc();if(auth)adm2()}}
-function sendOrder(o){if(!FS)return;const d=JSON.parse(JSON.stringify(o));d.ts=firebase.firestore.FieldValue.serverTimestamp();FS.collection("orders").add(d).catch(()=>{})}
+function sendOrder(o){if(!FS)return;const d=JSON.parse(JSON.stringify(o));d.ts=firebase.firestore.FieldValue.serverTimestamp();FS.collection("orders").add(d).then(r=>{o.fid=r.id;save();watch(o)}).catch(()=>{})}
 $("#login").onclick=()=>{const e=$("#em").value.trim(),p=$("#pw").value;$("#lerr").textContent="";
  if(!FA){$("#lerr").textContent="Firebase todavía no está configurado.";return}
  FA.signInWithEmailAndPassword(e,p).then(()=>{$("#pw").value=""}).catch(()=>{$("#lerr").textContent="Correo o contraseña incorrectos."})};
@@ -332,6 +366,8 @@ try{
  if(FIREBASE_CONFIG.apiKey.indexOf("PEGAR")==0)throw 0;
  firebase.initializeApp(FIREBASE_CONFIG);FS=firebase.firestore();FA=firebase.auth();
  FS.doc("config/main").onSnapshot(s=>{if(s.exists)pull(s.data())},()=>{});
+ RV=[];FS.collection("reviews").orderBy("ts","desc").limit(50).onSnapshot(q=>{RV=q.docs.map(d=>Object.assign({_id:d.id},d.data()));rev();if(auth)adm()},()=>{});
+ S.orders.forEach(watch);
  FA.onAuthStateChanged(u=>{
   auth=!!u&&(u.email||"").toLowerCase()==ADMIN_EMAIL.toLowerCase();
   if(u&&!auth){FA.signOut();$("#lerr").textContent="Esta cuenta no es administradora.";return}
