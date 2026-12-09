@@ -146,7 +146,7 @@ details{background:var(--sf);border:1px solid var(--ln);border-radius:14px;paddi
   <div class="tg vtg"></div>
   <label>Envías en Bolívares (VES)</label><div class="fl"><span>🇻🇪</span><input id="vi" inputmode="numeric"></div>
   <label id="vl">Recibe en Pesos (COP)</label><div class="big" id="vo"></div>
-  <div class="row" style="margin-top:12px"><div><label>Equivalente en USD</label><b id="vdu"></b></div><div><label>Tiempo estimado</label><b class="tt"></b></div></div>
+  <div class="row" style="margin-top:12px"><div><label>Equivalente en USD (tasa BCV)</label><b id="vdu"></b></div><div><label>Tiempo estimado</label><b class="tt"></b></div></div><p class="s bn" style="font-size:12px;margin:8px 0 0"></p>
  </div>
  <div class="card" style="margin-top:14px"><h2>Datos del beneficiario</h2>
   <label>Nombre completo</label><input id="vn" autocomplete="off">
@@ -215,7 +215,7 @@ details{background:var(--sf);border:1px solid var(--ln);border-radius:14px;paddi
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const BANKS=[["Banesco","0134"],["Banco de Venezuela","0102"],["Mercantil","0105"],["BBVA Provincial","0108"],["BNC","0191"],["Bancamiga","0172"],["Banco del Tesoro","0163"],["Bancaribe","0114"],["Banco Exterior","0115"],["Bicentenario","0175"],["Venezolano de Crédito","0104"],["Banplus","0174"],["100% Banco","0156"],["BFC","0151"],["Banco Activo","0171"],["Banco Caroní","0128"],["Sofitasa","0137"],["Del Sur","0157"],["Banco Plaza","0138"]];
-const D={R:{PE:260,BR:169,US:928,ES:1010,AR:0.77,CL:0.98,EC:928,MX:50},U:{PE:3.6,BR:5.5,US:1,ES:0.92,AR:1200,CL:950,EC:1,MX:18.5},en:{CO:1,PE:1,BR:1,US:1,ES:1,AR:1,CL:1,EC:1,MX:1},rate:3.75,usd:3482,cur:"CO",fee:0,feer:0,wa:"",info:{empresa:"Nexagiro",email:"",horario:"",ubicacion:"",instagram:"",tiempo:"Se confirma al solicitar",quienes:""},orders:[],reviews:[{n:"María P.",s:5,c:"Muy rápido y confiable.",x:1},{n:"Carlos R.",s:5,c:"Mi familia recibió en minutos.",x:1},{n:"Andrea L.",s:4,c:"Buena tasa y atención.",x:1}]};
+const D={R:{PE:260,BR:169,US:928,ES:1010,AR:0.77,CL:0.98,EC:928,MX:50},U:{PE:3.6,BR:5.5,US:1,ES:0.92,AR:1200,CL:950,EC:1,MX:18.5},en:{CO:1,PE:1,BR:1,US:1,ES:1,AR:1,CL:1,EC:1,MX:1},rate:3.75,usd:3482,bcv:0,cur:"CO",fee:0,feer:0,wa:"",info:{empresa:"Nexagiro",email:"",horario:"",ubicacion:"",instagram:"",tiempo:"Se confirma al solicitar",quienes:""},orders:[],reviews:[{n:"María P.",s:5,c:"Muy rápido y confiable.",x:1},{n:"Carlos R.",s:5,c:"Mi familia recibió en minutos.",x:1},{n:"Andrea L.",s:4,c:"Buena tasa y atención.",x:1}]};
 let S=D,sv={};try{sv=JSON.parse(localStorage.getItem("nexagiro")||"{}");S=Object.assign({},D,sv)}catch(e){}
 S.R=Object.assign({},D.R,sv.rpe?{PE:sv.rpe}:{},sv.R);S.U=Object.assign({},D.U,sv.usdpe?{PE:sv.usdpe}:{},sv.U);S.en=Object.assign({},D.en,sv.en);S.info=Object.assign({},D.info,sv.info);delete S.pin;if(S.cur=="COP")S.cur="CO";if(S.cur=="PEN")S.cur="PE";
 const save=()=>{try{localStorage.setItem("nexagiro",JSON.stringify(S))}catch(e){}};
@@ -277,7 +277,7 @@ function pages(){
  ["2. Datos que recopilamos","Al generar una solicitud: nombre del beneficiario, documento de identidad, teléfono o cuenta, banco, montos y fecha. Al dejar una reseña: nombre, comentario y calificación. Datos técnicos mínimos del alojamiento web. En tu dispositivo guardamos las tasas recientes y un resumen de tus solicitudes (sin documento ni teléfono)."],
  ["3. Para qué usamos tus datos","Para gestionar y confirmar tu solicitud, comunicarnos contigo, prevenir fraudes, cumplir obligaciones legales y mostrar las reseñas que publiques."],
  ["4. Base del tratamiento","Tu consentimiento al aceptar esta política y la necesidad de los datos para prestarte el servicio solicitado."],
- ["5. Con quién los compartimos","Con proveedores que hacen posible la Plataforma (Google Firebase y GitHub Pages), con WhatsApp cuando envías tu solicitud por ese medio (se rige por sus propias políticas), con las entidades financieras necesarias para ejecutar el pago y con autoridades cuando la ley lo exija. No vendemos tus datos."],
+ ["5. Con quién los compartimos","Con proveedores que hacen posible la Plataforma (Google Firebase, GitHub Pages y servicios públicos de consulta de la tasa BCV), con WhatsApp cuando envías tu solicitud por ese medio (se rige por sus propias políticas), con las entidades financieras necesarias para ejecutar el pago y con autoridades cuando la ley lo exija. No vendemos tus datos."],
  ["6. Seguridad","La conexión es cifrada (HTTPS), las solicitudes solo son visibles para el administrador y la base de datos tiene reglas de acceso restringido. Ningún sistema es infalible, por eso limitamos los datos que pedimos."],
  ["7. Conservación","Conservamos los datos el tiempo necesario para prestar el servicio y cumplir obligaciones legales; después se eliminan o anonimizan."],
  ["8. Tus derechos","Puedes pedirnos acceso, corrección o eliminación de tus datos, u oponerte a su uso, escribiéndonos desde la sección Contacto."],
@@ -286,6 +286,18 @@ function pages(){
  ["11. Cambios","Publicaremos cualquier cambio en esta página con su fecha de actualización."]])+"</div>");
 }
 
+/* Tasa oficial BCV (solo informativa: equivalente en USD) */
+let BCV={v:0,t:"",live:false};
+try{const c=JSON.parse(localStorage.getItem("nx_bcv")||"null");if(c&&c.v>0)BCV={v:c.v,t:c.t||"",live:false}}catch(e){}
+const bcvRate=()=>BCV.v>0?BCV.v:(S.bcv>0?S.bcv:0);
+const fdate=t=>{const d=new Date(t);return isNaN(d)?"":d.toLocaleDateString("es-VE",{day:"2-digit",month:"2-digit",year:"numeric"})};
+function getBCV(){
+ const ok=(v,t)=>{v=parseFloat(v);if(!(v>5&&v<100000))return false;BCV={v,t:t||"",live:true};try{localStorage.setItem("nx_bcv",JSON.stringify({v,t:BCV.t}))}catch(e){}calc();vcalc();return true};
+ const src=[["https://ve.dolarapi.com/v1/dolares/oficial",d=>ok(d.promedio!=null?d.promedio:d.venta,d.fechaActualizacion)],
+  ["https://pydolarve.org/api/v1/dollar?page=bcv",d=>{const m=d&&d.monitors,u=m&&(m.usd||m.bcv||m.dollar);return !!u&&ok(u.price,u.last_update)}]];
+ (function next(i){if(i>=src.length)return;const ctl=new AbortController,tm=setTimeout(()=>ctl.abort(),6000);
+  fetch(src[i][0],{signal:ctl.signal,cache:"no-store"}).then(r=>r.ok?r.json():Promise.reject()).then(d=>{clearTimeout(tm);if(!src[i][1](d))next(i+1)}).catch(()=>{clearTimeout(tm);next(i+1)})})(0)}
+setTimeout(getBCV,0);
 function openWA(m){if(!S.wa)return false;const w=window.open("https://wa.me/"+S.wa+"?text="+encodeURIComponent(m),"_blank");if(w){try{w.opener=null}catch(e){}return true}return false}
 const NONE='<p class="s">No hay países habilitados por el momento.</p>';
 const ctog=()=>{if(!S.en[S.cur]){const a=ON()[0];if(a){S.cur=a.k;cop=defAmt(a.k)}}
@@ -298,11 +310,11 @@ let cop=100000,stars=5,auth=false;
 /* Calculadora */
 document.querySelectorAll(".calc").forEach(e=>e.innerHTML=`<div class="tg ctg"></div><label class="cl"></label><div class="fl"><span class="fg"></span><input class="ci" inputmode="numeric"></div>
 <label>Recibes en Bolívares (VES)</label><div class="big cv"></div><small class="s">🇻🇪 Venezuela · VES</small>
-<div class="row" style="margin-top:12px"><div><label>Equivalente en USD</label><b class="cd"></b></div><div><label>Tiempo estimado</label><b class="tt"></b></div></div>`);
+<div class="row" style="margin-top:12px"><div><label>Equivalente en USD (tasa BCV)</label><b class="cd"></b></div><div><label>Tiempo estimado</label><b class="tt"></b></div></div><p class="s bn" style="font-size:12px;margin:8px 0 0"></p>`);
 const ves=()=>toV(S.cur,cop)*(1-S.fee/100);
 function calc(){ctog();$$(".ci").forEach(i=>{if(document.activeElement!==i||!i.value)i.value=cop?f0(cop):""});
- $$(".cv").forEach(e=>e.textContent=f2(ves()));$$(".cd").forEach(e=>e.textContent="$"+f2(cop/uU(S.cur)));$$(".cl").forEach(e=>e.textContent="Envías en "+C(S.cur).mn+" ("+C(S.cur).m+")");$$(".fg").forEach(e=>e.textContent=C(S.cur).f);hero();
- $("#rt").textContent=S.cur=="CO"?S.rate.toString().replace(".",","):"1 "+C(S.cur).m+" = "+pct(S.R[S.cur])+" VES";
+ $$(".cv").forEach(e=>e.textContent=f2(ves()));{const b=bcvRate();$$(".cd").forEach(e=>e.textContent=b>0?"$"+f2(ves()/b):"—");$$(".bn").forEach(e=>e.textContent=b>0?"Tasa BCV: "+pct(b)+" Bs por USD"+(BCV.t&&fdate(BCV.t)?" · "+fdate(BCV.t):"")+(BCV.live?"":" · último valor guardado"):"")}$$(".cl").forEach(e=>e.textContent="Envías en "+C(S.cur).mn+" ("+C(S.cur).m+")");$$(".fg").forEach(e=>e.textContent=C(S.cur).f);hero();
+ $("#rt").textContent=pct(S.cur=="CO"?S.rate:S.R[S.cur]);
  const u=parseFloat($("#cu").value.replace(",","."))||0;$("#cgr").innerHTML=ON().map(c=>`<div><small class="s">Equivale en ${c.m} · ${c.n}</small><div class="big">${f2(u*uU(c.k))}</div></div>`).join("")+`<div><small class="s">Equivale en VES</small><div class="big">${f2(u*S.usd/S.rate)}</div></div>`;vcalc();$("#ur").textContent=f0(S.usd);}
 $$(".ci").forEach(i=>i.addEventListener("input",()=>{cop=parseInt(i.value.replace(/\D/g,""))||0;i.value=cop?f0(cop):"";calc()}));
 $("#cu").addEventListener("input",calc);
@@ -331,7 +343,7 @@ let vv=25000,vdst="CO";
 const vout=()=>fromV(vdst,vv)*(1-S.feer/100);
 function vcalc(){vtog();const i=$("#vi");if(document.activeElement!==i||!i.value)i.value=vv?f0(vv):"";
  $("#vo").textContent=f2(vout())+" "+C(vdst).m;$("#vl").textContent="Recibe en "+C(vdst).mn+" ("+C(vdst).m+")";
- $("#vdu").textContent="$"+f2(vv*S.rate/S.usd);
+ {const b=bcvRate();$("#vdu").textContent=b>0?"$"+f2(vv/b):"—"}
  
  const s=$("#vbk");if(s.dataset.c!=vdst){s.dataset.c=vdst;s.innerHTML=BK2[vdst].map(b=>`<option>${b}</option>`).join("")}}
 $("#vi").addEventListener("input",e=>{vv=parseInt(e.target.value.replace(/\D/g,""))||0;e.target.value=vv?f0(vv):"";vcalc()});
@@ -439,10 +451,11 @@ $("#psend").onclick=()=>{const n=$("#pn").value.trim(),c=$("#pcm").value.trim();
  if(!pO||pO.fid=="test"||!FS){ok();return}
  FS.doc("reviews/"+pO.fid).set({n:n.slice(0,59),s:pS,c:c.slice(0,399),ts:firebase.firestore.FieldValue.serverTimestamp()}).then(()=>{pO.pd=1;save();ok()}).catch(()=>{$("#psend").textContent="No se pudo publicar, intenta de nuevo"})};
 if(/[?&]demo=pagado/.test(location.search)){const iv=setInterval(()=>{if(!document.getElementById("intro")){clearInterval(iv);showPaid({n:"Beneficiario de prueba",b:"Banesco",ves:26666.67,fid:"test"})}},300)}
-const SH=["rate","usd","fee","feer","wa","R","U","en","info"];
+const SH=["rate","usd","fee","feer","wa","R","U","en","info","bcv"];
 function pull(d){let ch=false;const num=v=>typeof v=="number"&&isFinite(v)&&v>=0;
  SH.forEach(k=>{const v=d[k];if(v==null)return;
-  if(k=="rate"||k=="usd"){if(num(v)&&v>0){S[k]=v;ch=true}}
+  if(k=="bcv"){S.bcv=num(v)?v:0;ch=true}
+  else if(k=="rate"||k=="usd"){if(num(v)&&v>0){S[k]=v;ch=true}}
   else if(k=="fee"||k=="feer"){if(num(v)&&v<=100){S[k]=v;ch=true}}
   else if(k=="wa"){S.wa=String(v).replace(/\D/g,"").slice(0,18);ch=true}
   else if(k=="info"&&typeof v=="object"){S.info=Object.assign({},D.info);Object.keys(D.info).forEach(i=>{if(typeof v[i]=="string")S.info[i]=v[i].slice(0,2000)});ch=true}
