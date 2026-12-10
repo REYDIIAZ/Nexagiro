@@ -75,10 +75,16 @@ details.o summary .chip{grid-column:2;grid-row:1/3}
 
   <section data-s="paises" class="hid"><div class="card"><h2>Países habilitados</h2><p class="s">Apaga un país y desaparece de la página de inicio, calculadoras y conversor. Pulsa «Guardar cambios» para aplicarlo.</p><div id="acs"></div></div></section>
 
-  <section data-s="tasas" class="hid"><div class="card"><h2>Tasas y ajustes</h2>
+  <section data-s="tasas" class="hid">
+   <div class="card"><h2>Tasas automáticas</h2>
+    <p class="s">Un bot actualiza las tasas solo cada ~10 minutos (aunque no tengas el panel abierto) y aplica tu ganancia. El público ve solo la tasa final, nunca tu porcentaje.</p>
+    <label class="li" style="margin:0 0 8px;color:var(--tx);font-size:16px"><span class="g1"><b>Actualizar tasas automáticamente</b><br><small style="color:var(--mu)">Si lo apagas se usan las tasas manuales de abajo.</small></span><input type="checkbox" id="aauto"></label>
+    <label>Mi ganancia % (privada)</label><input id="agan" inputmode="decimal" placeholder="Ej.: 3">
+    <p class="s" style="margin:8px 0 0;font-size:13px">Se aplica sobre el precio de referencia de USDT. Incluye en este % tus costos al comprar y vender en Binance.</p>
+    <p class="s" id="aest" style="margin:12px 0 0;font-size:13px"></p></div>
+   <div class="card"><h2>Tasas manuales (respaldo)</h2>
    <div class="row"><div><label>Colombia: COP por 1 VES</label><input id="ar" inputmode="decimal"></div><div><label>COP por 1 USD</label><input id="au" inputmode="decimal"></div></div>
    <div id="arc"></div>
-   <div class="row"><div><label>Comisión % (hacia Venezuela)</label><input id="af" inputmode="decimal"></div><div><label>Comisión % (desde Venezuela)</label><input id="afr" inputmode="decimal"></div></div>
    <label>Tasa BCV de respaldo (Bs por 1 USD)</label><input id="abcv" inputmode="decimal" placeholder="Solo se usa si falla la consulta automática">
    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap"><button class="btn g sm" id="tbcv" type="button">Probar consulta BCV</button><span class="s" id="rbcv" style="margin:0"></span></div>
    <label>WhatsApp (con código de país, sin signos)</label><input id="aw" inputmode="tel" placeholder="573001234567"></div></section>
@@ -100,9 +106,9 @@ const FIREBASE_CONFIG={apiKey:"AIzaSyAIanYIuTVtrjMT0w9G6wGAloGlFOcn2vE",authDoma
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=t=>String(t==null?"":t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const f0=n=>Number(n).toLocaleString("es-CO"),f2=n=>Number(n).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2});
-const CT=[["CO","Colombia","🇨🇴","COP"],["PE","Perú","🇵🇪","PEN"],["BR","Brasil","🇧🇷","BRL"],["US","Estados Unidos","🇺🇸","USD"],["ES","España","🇪🇸","EUR"],["AR","Argentina","🇦🇷","ARS"],["CL","Chile","🇨🇱","CLP"],["EC","Ecuador","🇪🇨","USD"],["MX","México","🇲🇽","MXN"]];
-const D={R:{PE:260,BR:169,US:928,ES:1010,AR:0.77,CL:0.98,EC:928,MX:50},U:{PE:3.6,BR:5.5,US:1,ES:0.92,AR:1200,CL:950,EC:1,MX:18.5},en:{CO:1,PE:1,BR:1,US:1,ES:1,AR:1,CL:1,EC:1,MX:1},rate:3.75,usd:3482,bcv:0,fee:0,feer:0,wa:"",info:{empresa:"Nexagiro",email:"",horario:"",ubicacion:"",instagram:"",tiempo:"Se confirma al solicitar",quienes:""}};
-let C=JSON.parse(JSON.stringify(D)),FS=null,FA=null,OL=[],RV=[],un=[],flt="p",lim=10,OPEN=new Set(),TAB="giros";
+const CT=[["VE","Venezuela","🇻🇪","VES"],["CO","Colombia","🇨🇴","COP"],["PE","Perú","🇵🇪","PEN"],["BR","Brasil","🇧🇷","BRL"],["US","Estados Unidos","🇺🇸","USD"],["ES","España","🇪🇸","EUR"],["AR","Argentina","🇦🇷","ARS"],["CL","Chile","🇨🇱","CLP"],["EC","Ecuador","🇪🇨","USD"],["MX","México","🇲🇽","MXN"]];
+const D={R:{PE:260,BR:169,US:928,ES:1010,AR:0.77,CL:0.98,EC:928,MX:50},U:{PE:3.6,BR:5.5,US:1,ES:0.92,AR:1200,CL:950,EC:1,MX:18.5},en:{VE:1,CO:1,PE:1,BR:1,US:1,ES:1,AR:1,CL:1,EC:1,MX:1},auto:false,rate:3.75,usd:3482,bcv:0,fee:0,feer:0,wa:"",info:{empresa:"Nexagiro",email:"",horario:"",ubicacion:"",instagram:"",tiempo:"Se confirma al solicitar",quienes:""}};
+let RAW=null,AJ={margen:0},C=JSON.parse(JSON.stringify(D)),FS=null,FA=null,OL=[],RV=[],un=[],flt="p",lim=10,OPEN=new Set(),TAB="giros";
 const sst=(t,ok)=>{const e=$("#sync");e.textContent=t;e.style.color=ok?"var(--cy)":"var(--am)"};
 
 /* ---------- Conexión y acceso ---------- */
@@ -116,6 +122,8 @@ if(FA)FA.onAuthStateChanged(u=>{un.forEach(f=>f());un=[];if(!u){show(false);retu
 function start(){
  FS.doc("config/main").get().then(s=>{if(s.exists)merge(s.data());renderCfg();sst("Conectado a la base compartida ✓",1)}).catch(()=>{renderCfg();sst("No se pudo leer la configuración.",0)});
  un.push(FS.collection("orders").orderBy("ts","desc").limit(300).onSnapshot(q=>{OL=q.docs.map(d=>Object.assign({_id:d.id},d.data()));renderOrders()},()=>{}));
+ FS.doc("private/ajustes").get().then(s=>{if(s.exists){const m=Number(s.data().margen);if(m>=0)AJ.margen=m}$("#agan").value=AJ.margen}).catch(()=>{});
+ un.push(FS.doc("private/crudo").onSnapshot(s=>{RAW=s.exists?s.data():null;renderAuto()},()=>{}));
  un.push(FS.collection("reviews").orderBy("ts","desc").limit(100).onSnapshot(q=>{RV=q.docs.map(d=>Object.assign({_id:d.id},d.data()));renderRev()},()=>{}))}
 
 /* ---------- Pestañas ---------- */
@@ -125,15 +133,15 @@ $("#tabs").onclick=e=>{const b=e.target.closest("button");if(b)tab(b.dataset.t)}
 
 /* ---------- Configuración ---------- */
 function merge(d){const n=v=>typeof v=="number"&&isFinite(v);
- if(n(d.rate)&&d.rate>0)C.rate=d.rate;if(n(d.usd)&&d.usd>0)C.usd=d.usd;if(n(d.bcv))C.bcv=d.bcv;if(n(d.fee))C.fee=d.fee;if(n(d.feer))C.feer=d.feer;if(typeof d.wa=="string")C.wa=d.wa;
+ if(n(d.rate)&&d.rate>0)C.rate=d.rate;if(n(d.usd)&&d.usd>0)C.usd=d.usd;if(n(d.bcv))C.bcv=d.bcv;C.auto=d.auto===true;if(n(d.fee))C.fee=d.fee;if(n(d.feer))C.feer=d.feer;if(typeof d.wa=="string")C.wa=d.wa;
  C.R=Object.assign({},D.R,d.R);C.U=Object.assign({},D.U,d.U);C.en=Object.assign({},D.en,d.en);C.info=Object.assign({},D.info,d.info)}
 function renderCfg(){
  $("#acs").innerHTML=CT.map(c=>`<label class="li" style="margin:0 0 8px;color:var(--tx);font-size:16px"><span style="font-size:22px">${c[2]}</span><span class="g1"><b>${c[1]}</b><br><small style="color:var(--mu)">${c[3]}</small></span><input type="checkbox" data-en="${c[0]}" ${C.en[c[0]]?"checked":""}></label>`).join("");
- $("#ar").value=C.rate;$("#au").value=C.usd;$("#af").value=C.fee;$("#afr").value=C.feer;$("#aw").value=C.wa;$("#abcv").value=C.bcv||"";
- $("#arc").innerHTML=CT.filter(c=>c[0]!="CO").map(c=>`<div class="row"><div><label>${c[1]}: VES por 1 ${c[3]}</label><input data-rk="${c[0]}" inputmode="decimal" value="${C.R[c[0]]}"></div><div><label>${c[3]} por 1 USD</label><input data-uk="${c[0]}" inputmode="decimal" value="${C.U[c[0]]}"></div></div>`).join("");
+ $("#aauto").checked=!!C.auto;$("#agan").value=AJ.margen;$("#ar").value=C.rate;$("#au").value=C.usd;$("#aw").value=C.wa;$("#abcv").value=C.bcv||"";
+ $("#arc").innerHTML=CT.filter(c=>c[0]!="CO"&&c[0]!="VE").map(c=>`<div class="row"><div><label>${c[1]}: VES por 1 ${c[3]}</label><input data-rk="${c[0]}" inputmode="decimal" value="${C.R[c[0]]}"></div><div><label>${c[3]} por 1 USD</label><input data-uk="${c[0]}" inputmode="decimal" value="${C.U[c[0]]}"></div></div>`).join("");
  const I=C.info;$("#ie").value=I.empresa;$("#im").value=I.email;$("#ii").value=I.instagram;$("#ih").value=I.horario;$("#iu").value=I.ubicacion;$("#it").value=I.tiempo;$("#iq").value=I.quienes}
 function gather(){const n=s=>parseFloat(String($(s).value).replace(",","."));
- const r=n("#ar"),u=n("#au"),f=n("#af"),fr=n("#afr");
+ const r=n("#ar"),u=n("#au"),f=0,fr=0;
  if(!(r>0&&u>0&&f>=0&&f<=100&&fr>=0&&fr<=100))return "Revisa las tasas y comisiones: deben ser números válidos.";
  let bad="";$$("[data-rk]").forEach(i=>{const v=parseFloat(i.value.replace(",","."));if(v>0)C.R[i.dataset.rk]=v;else bad="Revisa la tasa de "+i.dataset.rk});
  $$("[data-uk]").forEach(i=>{const v=parseFloat(i.value.replace(",","."));if(v>0)C.U[i.dataset.uk]=v;else bad="Revisa la tasa USD de "+i.dataset.uk});
@@ -142,8 +150,21 @@ function gather(){const n=s=>parseFloat(String($(s).value).replace(",","."));
  $$("[data-en]").forEach(i=>C.en[i.dataset.en]=i.checked?1:0);
  const g=id=>$("#"+id).value.trim().slice(0,2000);
  C.info={empresa:g("ie")||"Nexagiro",email:g("im"),horario:g("ih"),ubicacion:g("iu"),instagram:g("ii").replace(/^@/,"").replace(/[^\w.]/g,""),tiempo:g("it")||D.info.tiempo,quienes:g("iq")};return ""}
-$("#save").onclick=()=>{const e=gather();if(e){sst(e,0);return}C.t=Date.now();sst("Guardando…",1);
- FS.doc("config/main").set(C).then(()=>sst("Guardado y publicado para todos los visitantes ✓",1)).catch(x=>sst("No se pudo guardar ("+(x&&x.code||"error")+")",0))};
+function ago(t){const m=Math.round((Date.now()-t)/60000);return m<2?"hace un momento":m<90?"hace "+m+" min":m<1440?"hace "+Math.round(m/60)+" h":"hace más de un día"}
+function renderAuto(){const e=$("#aest");if(!e)return;
+ if(!RAW||!RAW.t){e.innerHTML="Aún no hay precios del bot. Revisa que el bot esté configurado (guía de instalación) y ejecútalo una vez desde GitHub → Actions.";e.style.color="var(--am)";return}
+ const L=Object.entries(RAW.raw||{}).map(([k,v])=>{const c=CT.find(x=>x[0]==k);return (c?c[2]+" ":"")+k+": "+f2(v.a)}).join(" · ");
+ e.style.color="var(--mu)";e.innerHTML="Último precio recibido: <b style=\"color:var(--tx)\">"+ago(RAW.t)+"</b> · fuente: "+esc(RAW.src||"")+(RAW.warn?"<br><span style=\"color:var(--am)\">Avisos: "+esc(RAW.warn)+"</span>":"")+"<br><small>Precio de referencia (unidades por 1 USD): "+esc(L)+"</small>"}
+function recompute(){if(!RAW||!RAW.raw)return null;const m=Math.min(Math.max(AJ.margen,0),49.9),s=Math.sqrt(1-m/100),px={};
+ Object.entries(RAW.raw).forEach(([k,v])=>{if(v&&v.a>0&&v.b>0)px[k]={a:v.a/s,b:v.b*s}});return px}
+$("#save").onclick=()=>{const e=gather();if(e){sst(e,0);return}
+ const g=parseFloat(String($("#agan").value).replace(",","."));if(!(g>=0&&g<50)){sst("Tu ganancia debe estar entre 0 y 50 %.",0);return}
+ AJ.margen=g;C.auto=$("#aauto").checked;
+ const out=Object.assign({},C);delete out.px;delete out.pxt;delete out.pxsrc;out.t=Date.now();
+ sst("Guardando…",1);
+ const jobs=[FS.doc("private/ajustes").set({margen:g}),FS.doc("config/main").set(out,{merge:true})],px=recompute();
+ if(px&&C.auto)jobs.push(FS.doc("config/main").set({px,pxt:RAW.t,pxsrc:"Yadio/CriptoYa"},{merge:true}));
+ Promise.all(jobs).then(()=>sst("Guardado y publicado ✓"+(px&&C.auto?" Tu ganancia ya está aplicada a las tasas.":""),1)).catch(x=>sst("No se pudo guardar ("+(x&&x.code||"error")+")",0))};
 
 $("#tbcv").onclick=()=>{const o=$("#rbcv");o.textContent="Consultando…";o.style.color="var(--mu)";
  const src=[["https://ve.dolarapi.com/v1/dolares/oficial",d=>d.promedio!=null?d.promedio:d.venta],["https://pydolarve.org/api/v1/dollar?page=bcv",d=>{const m=d&&d.monitors,u=m&&(m.usd||m.bcv||m.dollar);return u&&u.price}]];
